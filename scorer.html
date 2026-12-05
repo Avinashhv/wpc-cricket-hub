@@ -954,6 +954,28 @@ function rScoring(){
     '</div>'+
     lastPairBar+
     ballBtns+
+    (function(){
+      var curOv=Math.floor(S.balls.length/OVER_SIZE);
+      var prevHtml='';
+      for(var o=0;o<curOv;o++){
+        var oBalls=S.balls.filter(function(b){return b.ov===o;});
+        if(!oBalls.length)continue;
+        var oBowler=oBalls[0].bowler;
+        var oRuns=oBalls.reduce(function(s,b){return s+b.tot;},0);
+        var oChips=oBalls.map(function(b){
+          var lbl=ballChipLabel(b);if(b.isWkt&&lbl!=='⊗')lbl+='‼';
+          var cls='od'+(b.isWkt?' od-wkt':(['.',  '1','2','3','4','5','6','7','8'].indexOf(b.type)<0?' od-extra':''));
+          return '<span class="'+cls+'">'+lbl+'</span>';
+        }).join('');
+        prevHtml+='<div class="bowl-over-strip" style="opacity:.55">'+
+          '<span class="bow-strip-name" style="font-size:11px">'+oBowler+'<br><span style="opacity:.6;font-size:9px">Ov '+(o+1)+' · '+oRuns+'r</span></span>'+
+          '<span class="bow-strip-balls">'+oChips+'</span>'+
+        '</div>';
+      }
+      return prevHtml?(
+        '<div style="font-size:9px;font-weight:800;letter-spacing:.5px;opacity:.4;text-align:center;margin:6px 0 2px">PREVIOUS OVERS</div>'+prevHtml
+      ):'';
+    })()+
     '<div class="bowl-over-strip">'+
       '<span class="bow-strip-name">'+S.bowler+'</span>'+
       '<span class="bow-strip-balls">'+(ovBalls.length?ovBalls.map(function(b){
