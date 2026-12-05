@@ -232,6 +232,7 @@ var S={
   lastPairMaxMsg:'',
   retirePending:false,
   endOverPending:false,
+  overBoundary:false,
   showWkt:false,
   wktType:'',
   wktRuns:0,
@@ -875,6 +876,13 @@ function rScoring(){
       ? '<button class="btn btn-gold" style="font-size:17px;padding:16px" onclick="endInnings()">🏁 Finish Match</button>'
       : '<button class="btn btn-gold" onclick="endInnings()">End Innings 1</button>')
     :
+    (S.overBoundary?
+      '<div>'+
+        '<div style="text-align:center;font-size:13px;opacity:.6;margin-bottom:12px">Over '+Math.floor(S.balls.length/OVER_SIZE)+' complete — pick bowler or ↩ undo last ball</div>'+
+        '<button class="btn btn-gold" style="margin-bottom:8px" onclick="S.overBoundary=false;S.endOverPending=true;r()">Pick Bowler for Over '+(Math.floor(S.balls.length/OVER_SIZE)+1)+'</button>'+
+        '<button class="btn" style="width:100%;background:rgba(255,255,255,.1);font-size:14px" onclick="undoBall()">↩ Undo Last Ball</button>'+
+      '</div>'
+    :
     (S.retirePending?
       '<div>'+
         '<div class="retire-bar">'+(S.retiringBatter||S.batOn)+' has reached quota ('+(S.retireAt||RETIRE_AT)+' balls) — retire?</div>'+
@@ -904,7 +912,7 @@ function rScoring(){
       '<button class="bb bb-wkt" onclick="S.showWkt=true;S.wktType=\'\';S.wktRuns=0;r()">WICKET ‼</button>'+
       '<button class="bb bb-undo" onclick="undoBall()">↩ UNDO</button>'+
     '</div>'
-    );
+    ));
 
   set('<div class="hdr">'+
     '<span class="hdr-back" onclick="if(confirm(\'Leave scoring? Progress is saved.\'))backToMatches()">←</span>'+
@@ -975,7 +983,8 @@ function rScoring(){
 }
 
 function ball(type){
-  if(S.retirePending||S.endOverPending)return;
+  if(S.retirePending||S.endOverPending||S.overBoundary)return;
+  S.overBoundary=false;
   var bd=BD[type];if(!bd)return;
   // Last pair: if striker has hit quota, redirect this ball to the non-striker before recording
   if(S.bs[S.batOn]&&S.bs[S.batOn].maxed&&S.batOff){
@@ -1103,7 +1112,7 @@ function confirmRetire(){
 
 function undoBall(){
   if(!S.balls.length)return;
-  S.retirePending=false;S.endOverPending=false;S.widePopup=false;S.nbPopup=false;S.byePopup=false;S.retiringBatter='';
+  S.retirePending=false;S.endOverPending=false;S.overBoundary=false;S.widePopup=false;S.nbPopup=false;S.byePopup=false;S.retiringBatter='';
   var b=S.balls.pop();
   // Reverse retirement stamped on this ball BEFORE applyBall so batters are correct
   if(b.retirement){
@@ -1130,8 +1139,8 @@ function undoBall(){
     var curOvNow=Math.floor(S.balls.length/OVER_SIZE);
     var prevOvBalls=S.balls.filter(function(x){return x.ov===curOvNow-1;});
     S.prevBowler=prevOvBalls.length?prevOvBalls[prevOvBalls.length-1].bowler:'';
-    // If we landed exactly on an over boundary, trigger bowler-pick screen
-    if(S.balls.length%OVER_SIZE===0){S.endOverPending=true;}
+    // If we landed exactly on an over boundary, stay on scoring screen but block ball entry
+    if(S.balls.length%OVER_SIZE===0){S.overBoundary=true;}
   } else {
     S.prevBowler='';
   }
@@ -1260,7 +1269,7 @@ function pickBowler(name){
   pushOverSnapshot();
   S.prevBowler=S.bowler;
   S.bowler=name;
-  S.endOverPending=false;
+  S.endOverPending=false;S.overBoundary=false;
   // Swap ends at end of over
   var tmp=S.batOn;S.batOn=S.batOff;S.batOff=tmp;
   S.screen='scoring';r();
@@ -1297,6 +1306,7 @@ function addNewBowler(){
   setNewBowler(name);
 }
 function setNewBowler(name){
+  S.overBoundary=false;
   S.prevBowler=S.bowler;
   S.bowler=name;
   S.screen='scoring';r();
