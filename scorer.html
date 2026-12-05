@@ -967,22 +967,24 @@ function rScoring(){
       var curOv=Math.floor(S.balls.length/OVER_SIZE);
       var prevHtml='';
       for(var o=curOv-1;o>=0;o--){
-        var oBalls=S.balls.filter(function(b){return b.ov===o;});
-        if(!oBalls.length)continue;
-        var oBowler=oBalls[0].bowler;
-        var oRuns=oBalls.reduce(function(s,b){return s+b.tot;},0);
-        var oChips=oBalls.map(function(b){
+        var oBowler='';var oRuns=0;var oChips='';
+        for(var i=0;i<S.balls.length;i++){
+          var b=S.balls[i];
+          if(b.ov!==o)continue;
+          if(!oBowler)oBowler=b.bowler;
+          oRuns+=b.tot;
           var lbl=ballChipLabel(b);if(b.isWkt&&lbl!=='⊗')lbl+='‼';
           var cls='od'+(b.isWkt?' od-wkt':(['.',  '1','2','3','4','5','6','7','8'].indexOf(b.type)<0?' od-extra':''));
-          return '<span class="'+cls+'">'+lbl+'</span>';
-        }).join('');
+          oChips+='<span class="'+cls+'" onclick="S.editBallIdx='+i+';r()" style="cursor:pointer;outline:none">'+lbl+'</span>';
+        }
+        if(!oBowler)continue;
         prevHtml+='<div class="bowl-over-strip" style="opacity:.55">'+
           '<span class="bow-strip-name" style="font-size:11px">'+oBowler+'<br><span style="opacity:.6;font-size:9px">Ov '+(o+1)+' · '+oRuns+'r</span></span>'+
           '<span class="bow-strip-balls">'+oChips+'</span>'+
         '</div>';
       }
       return prevHtml?(
-        '<div style="font-size:9px;font-weight:800;letter-spacing:.5px;opacity:.4;text-align:center;margin:6px 0 2px">PREVIOUS OVERS</div>'+prevHtml
+        '<div style="font-size:9px;font-weight:800;letter-spacing:.5px;opacity:.4;text-align:center;margin:6px 0 2px">PREVIOUS OVERS — tap ball to edit</div>'+prevHtml
       ):'';
     })()+
     (!inningsDone&&!S.retirePending?
@@ -1001,7 +1003,29 @@ function rScoring(){
         '</div>'+
       '</div>':'')+
   '</div>'+
-  byeModal+nbModal+wideModal+wktModal);
+  byeModal+nbModal+wideModal+wktModal+
+  (S.editBallIdx!==null&&S.balls[S.editBallIdx]?(function(){
+    var eb=S.balls[S.editBallIdx];
+    var types=['.','1','2','3','4','5','6','7','8','W0','W1','W2','W4','NB0','NB1','NB2','NB4','B1','B2','B4'];
+    return '<div style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:flex;align-items:flex-end" onclick="S.editBallIdx=null;r()">'+
+      '<div style="background:#1a1a1a;width:100%;padding:16px;border-radius:16px 16px 0 0" onclick="event.stopPropagation()">'+
+        '<div style="font-size:12px;font-weight:700;opacity:.6;margin-bottom:12px">'+
+          'Edit — Over '+(eb.ov+1)+' &nbsp;|&nbsp; Batter: '+eb.batter+' &nbsp;|&nbsp; Bowler: '+eb.bowler+
+        '</div>'+
+        '<div style="display:flex;flex-wrap:wrap;gap:8px">'+
+          types.map(function(t){
+            var sel=t===eb.type&&!eb.isWkt;
+            return '<button onclick="editBall('+S.editBallIdx+',\''+t+'\')" style="'+
+              'min-width:48px;height:48px;border-radius:10px;border:2px solid '+(sel?'#f5a623':'rgba(255,255,255,.2)')+';'+
+              'background:'+(sel?'rgba(245,166,35,.2)':'transparent')+';color:#fff;font-size:15px;font-weight:800;cursor:pointer">'+
+              (t==='.'?'•':t)+'</button>';
+          }).join('')+
+        '</div>'+
+        (eb.isWkt?'<div style="font-size:11px;color:#f88;margin-top:8px">⊗ Wicket is kept — only runs change.</div>':'')+
+        '<button onclick="S.editBallIdx=null;r()" style="margin-top:12px;width:100%;padding:12px;background:#333;color:#fff;border:none;border-radius:10px;font-size:15px;cursor:pointer">Cancel</button>'+
+      '</div>'+
+    '</div>';
+  })():''));
 }
 
 function ball(type){
